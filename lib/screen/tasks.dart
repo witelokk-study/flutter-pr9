@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import '../task.dart';
 import 'package:intl/intl.dart';
-import '../app_state.dart';
+import '../bloc/task_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 class TasksScreen extends StatefulWidget {
@@ -15,9 +16,9 @@ class _TasksScreenState extends State<TasksScreen> {
   DateTime _selectedDate = DateTime.now();
 
   void _addTask() {
-    final appState = AppStateProvider.of(context);
+    final bloc = context.read<TaskBloc>();
     if (_controllerTitle.text.isEmpty) return;
-    appState.addTask(Task(title: _controllerTitle.text, description: _controllerDesc.text, date: _selectedDate));
+    bloc.add(AddTaskEvent(Task(title: _controllerTitle.text, description: _controllerDesc.text, date: _selectedDate)));
     _controllerTitle.clear();
     _controllerDesc.clear();
   }
@@ -37,51 +38,58 @@ class _TasksScreenState extends State<TasksScreen> {
     return Scaffold(
       appBar: AppBar(title: Text('Задачи')),
       body: Column(
-      children: [
-        Padding(
-          padding: EdgeInsets.all(16),
-          child: Column(
-            children: [
-              TextField(
-                controller: _controllerTitle,
-                decoration: InputDecoration(labelText: 'Название задачи'),
-              ),
-              TextField(
-                controller: _controllerDesc,
-                decoration: InputDecoration(labelText: 'Описание'),
-              ),
-              Row(
-                children: [
-                  TextButton.icon(icon: Icon(Icons.calendar_today), label: Text('Выбрать дату'), onPressed: () => _pickDate(context)),
-                  Spacer(),
-                  ElevatedButton.icon(icon: Icon(Icons.add), label: Text('Добавить'), onPressed: _addTask),
-                ],
-              )
-            ],
+        children: [
+          Padding(
+            padding: EdgeInsets.all(16),
+            child: Column(
+              children: [
+                TextField(
+                  controller: _controllerTitle,
+                  decoration: InputDecoration(labelText: 'Название задачи'),
+                ),
+                TextField(
+                  controller: _controllerDesc,
+                  decoration: InputDecoration(labelText: 'Описание'),
+                ),
+                Row(
+                  children: [
+                    TextButton.icon(
+                        icon: Icon(Icons.calendar_today),
+                        label: Text('Выбрать дату'),
+                        onPressed: () => _pickDate(context)),
+                    Spacer(),
+                    ElevatedButton.icon(icon: Icon(Icons.add), label: Text('Добавить'), onPressed: _addTask),
+                  ],
+                )
+              ],
+            ),
           ),
-        ),
-        Expanded(
-          child: ListView(
-            children: AppStateProvider.of(context).tasks.map((task) {
-              return CheckboxListTile(
-                title: Text('${task.title} (${DateFormat('dd.MM.yyyy').format(task.date)})'),
-                subtitle: Text(task.description),
-                value: task.completed,
-                onChanged: (val) {
-                  task.completed = val ?? false;
-                  AppStateProvider.of(context).notify();
-                },
-                secondary: IconButton(icon: Icon(Icons.info), onPressed: () {
-                  final tasks = AppStateProvider.of(context).tasks;
-                  final idx = tasks.indexOf(task);
-                  context.push('/task/$idx');
-                }),
-              );
-            }).toList(),
+          Expanded(
+            child: BlocBuilder<TaskBloc, TaskState>(
+              builder: (context, state) {
+                return ListView(
+                  children: state.tasks.asMap().entries.map((entry) {
+                    final idx = entry.key;
+                    final task = entry.value;
+                    return CheckboxListTile(
+                      title: Text('${task.title} (${DateFormat('dd.MM.yyyy').format(task.date)})'),
+                      subtitle: Text(task.description),
+                      value: task.completed,
+                      onChanged: (val) => context.read<TaskBloc>().add(
+                            ToggleTaskCompletionEvent(index: idx, completed: val ?? false),
+                          ),
+                      secondary: IconButton(
+                        icon: Icon(Icons.info),
+                        onPressed: () => context.push('/task/$idx'),
+                      ),
+                    );
+                  }).toList(),
+                );
+              },
+            ),
           ),
-        ),
-      ],
-    ),
+        ],
+      ),
     );
   }
 }

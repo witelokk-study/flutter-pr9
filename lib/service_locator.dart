@@ -1,10 +1,10 @@
 import 'package:get_it/get_it.dart';
-import 'app_state.dart';
+import 'bloc/task_bloc.dart';
 
 final getIt = GetIt.instance;
 
 void setupServiceLocator() {
-  if (!getIt.isRegistered<AppState>()) {
-    getIt.registerSingleton<AppState>(AppState());
+  if (!getIt.isRegistered<TaskBloc>()) {
+    getIt.registerLazySingleton<TaskBloc>(() => TaskBloc());
   }
 }

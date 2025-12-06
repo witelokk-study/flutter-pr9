@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'screen/home.dart';
 import 'screen/tasks.dart';
 import 'screen/calendar.dart';
 import 'screen/task_detail.dart';
 import 'screen/stats.dart';
-import 'app_state.dart';
 import 'service_locator.dart';
+import 'bloc/task_bloc.dart';
 
 void main() {
   setupServiceLocator();
@@ -15,7 +16,7 @@ void main() {
 
 class TaskPlannerApp extends StatelessWidget {
   TaskPlannerApp({super.key});
-  AppState get appState => getIt<AppState>();
+  TaskBloc get taskBloc => getIt<TaskBloc>();
   late final GoRouter _router = GoRouter(
     initialLocation: '/',
     routes: [
@@ -28,8 +29,6 @@ class TaskPlannerApp extends StatelessWidget {
           else if (loc.startsWith('/stats')) selected = 3;
 
           final paths = ['/', '/tasks', '/calendar', '/stats'];
-
-          final onTaskDetail = loc.startsWith('/task/');
 
           return Scaffold(
             body: child,
@@ -86,8 +85,8 @@ class TaskPlannerApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AppStateProvider(
-      state: appState,
+    return BlocProvider.value(
+      value: taskBloc,
       child: MaterialApp.router(
         title: 'Task Planner',
         theme: ThemeData(primarySwatch: Colors.blue),
@@ -96,5 +95,3 @@ class TaskPlannerApp extends StatelessWidget {
     );
   }
 }
-
-

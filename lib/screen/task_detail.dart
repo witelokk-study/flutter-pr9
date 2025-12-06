@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../task.dart';
 import 'package:intl/intl.dart';
-import '../app_state.dart';
+import '../bloc/task_bloc.dart';
 
 class TaskDetailScreen extends StatefulWidget {
   final int taskIndex;
@@ -17,7 +18,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
   late TextEditingController _titleController;
   late TextEditingController _descController;
   DateTime? _date;
-  Task? _task;
+  bool _completed = false;
   bool _initialized = false;
 
   @override
@@ -31,14 +32,12 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_initialized) return;
-    final appState = AppStateProvider.of(context);
-    if (widget.taskIndex < 0 || widget.taskIndex >= appState.tasks.length) {
-      _task = null;
-    } else {
-      _task = appState.tasks[widget.taskIndex];
-      _titleController.text = _task!.title;
-      _descController.text = _task!.description;
-      _date = _task!.date;
+    final task = context.read<TaskBloc>().taskAt(widget.taskIndex);
+    if (task != null) {
+      _titleController.text = task.title;
+      _descController.text = task.description;
+      _date = task.date;
+      _completed = task.completed;
     }
     _initialized = true;
   }
@@ -58,23 +57,28 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
   }
 
   void _save() {
-    final appState = AppStateProvider.of(context);
-    if (_task == null || _date == null) {
+    final bloc = context.read<TaskBloc>();
+    if (_date == null || bloc.taskAt(widget.taskIndex) == null) {
       context.pop();
       return;
     }
-    _task!
-      ..title = _titleController.text
-      ..description = _descController.text
-      ..date = _date!;
-    appState.notify();
+    bloc.add(UpdateTaskEvent(
+      index: widget.taskIndex,
+      task: Task(
+        title: _titleController.text,
+        description: _descController.text,
+        date: _date!,
+        completed: _completed,
+      ),
+    ));
     
     context.pop();
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_task == null || _date == null) {
+    final task = context.watch<TaskBloc>().taskAt(widget.taskIndex);
+    if (task == null || _date == null) {
       return Scaffold(
         appBar: AppBar(
           leading: BackButton(onPressed: () => context.pop()),
@@ -113,10 +117,10 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
             ),
             CheckboxListTile(
               title: Text('Выполнено'),
-              value: _task!.completed,
+              value: _completed,
               onChanged: (val) {
                 setState(() {
-                  _task!.completed = val ?? false;
+                  _completed = val ?? false;
                 });
               },
             ),
