@@ -6,8 +6,11 @@ import 'screen/tasks.dart';
 import 'screen/calendar.dart';
 import 'screen/task_detail.dart';
 import 'screen/stats.dart';
+import 'screen/auth_screen.dart';
 import 'service_locator.dart';
 import 'bloc/task_bloc.dart';
+import 'bloc/auth_bloc.dart';
+import 'bloc/auth_event.dart';
 
 void main() {
   setupServiceLocator();
@@ -17,9 +20,15 @@ void main() {
 class TaskPlannerApp extends StatelessWidget {
   TaskPlannerApp({super.key});
   TaskBloc get taskBloc => getIt<TaskBloc>();
+  AuthBloc get authBloc => getIt<AuthBloc>()..add(const CheckAccount());
   late final GoRouter _router = GoRouter(
-    initialLocation: '/',
+    initialLocation: '/auth',
     routes: [
+      GoRoute(
+        path: '/auth',
+        name: 'auth',
+        builder: (context, state) => const AuthScreen(),
+      ),
       ShellRoute(
         builder: (context, state, child) {
           final loc = state.location;
@@ -85,8 +94,11 @@ class TaskPlannerApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider.value(
-      value: taskBloc,
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider.value(value: taskBloc),
+        BlocProvider.value(value: authBloc),
+      ],
       child: MaterialApp.router(
         title: 'Task Planner',
         theme: ThemeData(primarySwatch: Colors.blue),
